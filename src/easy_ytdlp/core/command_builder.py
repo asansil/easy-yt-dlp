@@ -53,9 +53,41 @@ class ManualCommandError(ValueError):
     """The manual argument string cannot be split into arguments."""
 
 
+_EXT_SUFFIX = re.compile(r"\.%\(ext\)s$")
+
+# ffmpeg output arguments for a precise cut: the video is re-encoded so the clip starts on
+# a frame of its own instead of the keyframe before it. No -r: the frame rate is kept.
+_PRECISE_CUT_H264 = "-c:v libx264 -crf 16 -preset medium -pix_fmt yuv420p -c:a aac -b:a 192k"
+_PRECISE_CUT_ENCODERS = {
+    "mp4": _PRECISE_CUT_H264,
+    "mkv": _PRECISE_CUT_H264,
+    "webm": (
+        "-c:v libvpx-vp9 -crf 31 -b:v 0 -row-mt 1 -deadline good -cpu-used 4"
+        " -pix_fmt yuv420p -c:a libopus -b:a 160k"
+    ),
+}
+# Audio mode: ffmpeg keeps the container's default encoder (Opus for webm, AAC for m4a);
+# -x converts the result afterwards. -vn skips the video of a "b" fallback format.
+_PRECISE_CUT_AUDIO = "-vn -b:a 192k"
+
+
 def output_template(options: DownloadOptions) -> str:
-    """Template passed to ``-o``, including the folder-organization prefix."""
+    """Template passed to ``-o``, including the folder-organization prefix.
+
+    A clip gets its range in the name ("... [clip 00.01.30-00.02.45].mp4"), so it never
+    takes the name of the whole video or of a clip of another range.
+    """
     template = options.output.template.strip() or "%(title)s [%(id)s].%(ext)s"
+    clip = clip_range(options)
+    if clip is not None:
+        start, end = clip
+        end_text = format_hms(end).replace(":", ".") if end is not None else "end"
+        suffix = f" [clip {format_hms(start).replace(':', '.')}-{end_text}]"
+        match = _EXT_SUFFIX.search(template)
+        if match:
+            template = template[: match.start()] + suffix + template[match.start() :]
+        else:
+            template += suffix
     return _ORGANIZE_PREFIX[options.output.organize] + template
 
 
@@ -103,21 +135,42 @@ def _subtitle_args(options: DownloadOptions) -> list[str]:
     return args
 
 
-def _clip_args(options: DownloadOptions) -> list[str]:
+def clip_range(options: DownloadOptions) -> tuple[int, int | None] | None:
+    """The clip as whole seconds (start, end or None for "to the end"), or None when
+    nothing is cut: clip off, Subtitles mode, invalid times or the whole media."""
     clip = options.clip
     if not clip.enabled or options.mode == Mode.SUBTITLES:
-        return []
+        return None
     start = parse_time(clip.start) if clip.start.strip() else 0.0
     end = parse_time(clip.end) if clip.end.strip() else None
     if start is None or (clip.end.strip() and end is None):
-        return []
+        return None
     if math.floor(start) == 0 and end is None:
-        return []  # from the beginning to the end: the whole media, nothing to cut
+        return None  # from the beginning to the end: the whole media, nothing to cut
     # Whole seconds; older presets may hold fractions, so round outwards to keep them.
-    end_text = format_hms(math.ceil(end)) if end is not None else "inf"
-    args = ["--download-sections", f"*{format_hms(math.floor(start))}-{end_text}"]
-    if clip.force_keyframes:
-        args.append("--force-keyframes-at-cuts")
+    return math.floor(start), math.ceil(end) if end is not None else None
+
+
+def _clip_args(options: DownloadOptions) -> list[str]:
+    clip = clip_range(options)
+    if clip is None:
+        return []
+    start, end = clip
+    end_text = format_hms(end) if end is not None else "inf"
+    args = ["--download-sections", f"*{format_hms(start)}-{end_text}"]
+    if options.clip.precise_cut:
+        # yt-dlp cuts sections with ffmpeg; --force-keyframes-at-cuts drops its "-c copy"
+        # and the downloader arguments choose the encoders. Audio needs it too: copied
+        # webm audio starts at the cue point before the cut, seconds early.
+        encoders = (
+            _PRECISE_CUT_AUDIO
+            if options.mode == Mode.AUDIO
+            else _PRECISE_CUT_ENCODERS[options.format.container]
+        )
+        args += ["--force-keyframes-at-cuts", "--downloader-args", f"ffmpeg_o:{encoders}"]
+    # The clip name holds its range; downloading the same range again (say, now with a
+    # precise cut) must replace the old file instead of being skipped as already there.
+    args.append("--force-overwrites")
     return args
 
 

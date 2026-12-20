@@ -84,7 +84,11 @@ class ClipOptions:
     # "hh:mm:ss", "mm:ss" or seconds; empty means the start or the end of the media.
     start: str = ""
     end: str = ""
-    force_keyframes: bool = False
+    # Re-encode at the cut so the clip starts and ends exactly at the given times. Without
+    # it the cut falls on the keyframe (or audio seek point) before the start. Named
+    # "force_keyframes" up to 2.1.0: the old key is ignored, so stored options and presets
+    # get the new default.
+    precise_cut: bool = True
 
 
 @dataclass

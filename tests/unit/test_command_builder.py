@@ -137,8 +137,90 @@ def test_clip(start: str, end: str, section: str) -> None:
     options.clip.enabled = True
     options.clip.start = start
     options.clip.end = end
-    options.clip.force_keyframes = True
-    assert has_seq(args_of(options), "--download-sections", section, "--force-keyframes-at-cuts")
+    args = args_of(options)
+    assert has_seq(args, "--download-sections", section, "--force-keyframes-at-cuts")
+    assert "--force-overwrites" in args
+
+
+@pytest.mark.parametrize(
+    ("container", "video", "audio"),
+    [
+        ("mp4", "-c:v libx264 -crf 16", "-c:a aac -b:a 192k"),
+        ("mkv", "-c:v libx264 -crf 16", "-c:a aac -b:a 192k"),
+        ("webm", "-c:v libvpx-vp9 -crf 31", "-c:a libopus -b:a 160k"),
+    ],
+)
+def test_precise_cut_is_the_default_and_re_encodes(container: str, video: str, audio: str) -> None:
+    options = DownloadOptions()
+    options.format.container = container
+    options.clip.enabled = True
+    options.clip.start = "00:03:33"
+    options.clip.end = "00:03:45"
+    args = args_of(options)
+    encoders = args[args.index("--downloader-args") + 1]
+    assert encoders.startswith("ffmpeg_o:")
+    assert video in encoders
+    assert audio in encoders
+    assert "-pix_fmt yuv420p" in encoders
+    assert "-r " not in encoders  # the frame rate is kept
+
+
+def test_cut_without_re_encoding() -> None:
+    options = DownloadOptions()
+    options.clip.enabled = True
+    options.clip.start = "00:03:33"
+    options.clip.end = "00:03:45"
+    options.clip.precise_cut = False
+    args = args_of(options)
+    assert has_seq(args, "--download-sections", "*00:03:33-00:03:45", "--force-overwrites")
+    assert "--force-keyframes-at-cuts" not in args
+    assert "--downloader-args" not in args
+
+
+def test_precise_audio_clip_is_re_encoded() -> None:
+    options = DownloadOptions(mode=Mode.AUDIO)
+    options.clip.enabled = True
+    options.clip.start = "1:00"
+    args = args_of(options)
+    assert has_seq(
+        args,
+        "--download-sections",
+        "*00:01:00-inf",
+        "--force-keyframes-at-cuts",
+        "--downloader-args",
+        "ffmpeg_o:-vn -b:a 192k",
+        "--force-overwrites",
+    )
+
+
+def test_old_force_keyframes_key_gets_the_precise_default() -> None:
+    options = DownloadOptions.from_dict(
+        {"clip": {"enabled": True, "start": "1:00", "force_keyframes": False}}
+    )
+    assert options.clip.precise_cut
+
+
+@pytest.mark.parametrize(
+    ("template", "start", "end", "expected"),
+    [
+        (
+            "",
+            "00:03:33",
+            "00:03:45",
+            "%(title)s [%(id)s] [clip 00.03.33-00.03.45].%(ext)s",
+        ),
+        ("%(title)s.%(ext)s", "1:00", "", "%(title)s [clip 00.01.00-end].%(ext)s"),
+        ("%(title)s", "", "10", "%(title)s [clip 00.00.00-00.00.10]"),
+    ],
+)
+def test_clip_range_in_file_name(template: str, start: str, end: str, expected: str) -> None:
+    options = DownloadOptions()
+    options.output.template = template
+    options.clip.enabled = True
+    options.clip.start = start
+    options.clip.end = end
+    assert cb.output_template(options) == expected
+    assert has_seq(args_of(options), "-o", expected)
 
 
 @pytest.mark.parametrize(("start", "end"), [("", ""), ("0", ""), ("00:00:00", ""), ("0.4", "")])
@@ -147,10 +229,11 @@ def test_whole_media_clip_adds_no_section(start: str, end: str) -> None:
     options.clip.enabled = True
     options.clip.start = start
     options.clip.end = end
-    options.clip.force_keyframes = True
     args = args_of(options)
     assert "--download-sections" not in args
     assert "--force-keyframes-at-cuts" not in args
+    assert "--force-overwrites" not in args
+    assert cb.output_template(options) == "%(title)s [%(id)s].%(ext)s"
 
 
 def test_invalid_clip_is_ignored() -> None:

@@ -80,7 +80,8 @@ def test_clip_output_and_advanced(qtbot, ctx, fake_ytdlp, fixture_json) -> None:
     page.clip.to_end.setChecked(False)
     assert page.clip.end.value() == 19  # filled in with the duration
     page.clip.end.setValue(10)
-    page.clip.keyframes.setChecked(True)
+    assert page.clip.precise.isChecked()  # on by default
+    assert not page.clip.imprecise_warning.isVisibleTo(page.clip)
     page.output.organize.setCurrentIndex(page.output.organize.findData("uploader"))
     page.output.template.setText("%(title)s.%(ext)s")
     adv = page.advanced
@@ -93,7 +94,7 @@ def test_clip_output_and_advanced(qtbot, ctx, fake_ytdlp, fixture_json) -> None:
     text = page.command_view.toPlainText()
     for part in (
         '--download-sections "*00:00:05-00:00:10" --force-keyframes-at-cuts',
-        '-o "%(uploader,channel|Unknown)s/%(title)s.%(ext)s"',
+        '-o "%(uploader,channel|Unknown)s/%(title)s [clip 00.00.05-00.00.10].%(ext)s"',
         "--cookies-from-browser firefox",
         '--sponsorblock-remove "sponsor,intro"',
         "-r 2M",
@@ -101,7 +102,12 @@ def test_clip_output_and_advanced(qtbot, ctx, fake_ytdlp, fixture_json) -> None:
         "--no-mtime --",
     ):
         assert part in text, part
-    assert page.output.preview.text().endswith("jawed\\Me at the zoo.mp4")
+    assert page.output.preview.text().endswith("jawed\\Me at the zoo [clip 00.00.05-00.00.10].mp4")
+
+    page.clip.precise.setChecked(False)
+    assert page.clip.imprecise_warning.isVisibleTo(page.clip)
+    assert "--force-keyframes-at-cuts" not in page.command_view.toPlainText()
+    page.clip.precise.setChecked(True)
 
     page.clip.end.setValue(1)
     assert "end must be after the start" in page.clip.length.text()

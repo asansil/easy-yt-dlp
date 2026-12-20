@@ -158,24 +158,41 @@ class ClipSection(Section):
         start_label.setBuddy(self.start)
         end_label = label(self.tr("to"))
         end_label.setBuddy(self.end)
-        self.keyframes = QCheckBox(self.tr("Precise cuts (slower, re-encodes)"))
+        self.precise = QCheckBox(self.tr("Precise cut (re-encodes, slower)"))
+        self.precise.setChecked(True)
+        self.precise.setToolTip(
+            self.tr(
+                "The clip starts and ends exactly at these times. It is re-encoded at the "
+                "cut; a video keeps its frame rate."
+            )
+        )
         self.length = label("", "Caption")
+        self.imprecise_warning = label(
+            self.tr(
+                "Without a precise cut the clip can start a few seconds before the start "
+                "time, and some players show the picture out of sync with the sound."
+            ),
+            "WarningText",
+            wrap=True,
+        )
         row.addWidget(start_label)
         row.addWidget(self.start)
         row.addWidget(end_label)
         row.addWidget(self.end)
         row.addWidget(self.to_end)
         row.addSpacing(12)
-        row.addWidget(self.keyframes)
+        row.addWidget(self.precise)
         row.addStretch(1)
         fields.addLayout(row)
         fields.addWidget(self.length)
+        fields.addWidget(self.imprecise_warning)
         layout.addWidget(self.fields)
-        self._watch(self.enabled, self.to_end, self.keyframes)
+        self._watch(self.enabled, self.to_end, self.precise)
         self.start.valueChanged.connect(self._emit)
         self.end.valueChanged.connect(self._emit)
         self.enabled.toggled.connect(self._update)
         self.to_end.toggled.connect(self._on_to_end)
+        self.precise.toggled.connect(self._update)
         self.start.valueChanged.connect(self._refresh)
         self.end.valueChanged.connect(self._refresh)
         self._update()
@@ -197,6 +214,7 @@ class ClipSection(Section):
     def _update(self) -> None:
         self.fields.setEnabled(self.enabled.isChecked())
         self.end.setEnabled(not self.to_end.isChecked())
+        self.imprecise_warning.setVisible(self.enabled.isChecked() and not self.precise.isChecked())
         self._refresh()
 
     def _refresh(self) -> None:
@@ -229,7 +247,7 @@ class ClipSection(Section):
         self.start.setValue(math.floor(start or 0))
         self.end.setValue(math.ceil(end) if end is not None else 0)
         self.to_end.setChecked(end is None)
-        self.keyframes.setChecked(clip.force_keyframes)
+        self.precise.setChecked(clip.precise_cut)
         self._loading = False
         self._update()
 
@@ -239,7 +257,7 @@ class ClipSection(Section):
         start = self.start.value()
         clip.start = format_hms(start) if start else ""
         clip.end = "" if self.to_end.isChecked() else format_hms(self.end.value())
-        clip.force_keyframes = self.keyframes.isChecked()
+        clip.precise_cut = self.precise.isChecked()
 
 
 TEMPLATE_TOKENS = [
