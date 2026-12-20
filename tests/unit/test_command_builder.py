@@ -8,7 +8,7 @@ import pytest
 
 from easy_ytdlp.core import command_builder as cb
 from easy_ytdlp.core import progress
-from easy_ytdlp.core.options import DownloadOptions, Mode, Organize, SponsorBlock
+from easy_ytdlp.core.options import CLIP_TOKEN, DownloadOptions, Mode, Organize, SponsorBlock
 
 YTDLP = Path("C:/tools/yt-dlp.exe")
 URL = "https://www.youtube.com/watch?v=jNQXAC9IVRw"
@@ -200,27 +200,38 @@ def test_old_force_keyframes_key_gets_the_precise_default() -> None:
     assert options.clip.precise_cut
 
 
+def test_clip_token_stays_with_a_clip() -> None:
+    options = DownloadOptions()
+    options.output.template = f"borrar {CLIP_TOKEN}.%(ext)s"
+    options.clip.enabled = True
+    options.clip.start = "00:03:33"
+    options.clip.end = "00:03:45"
+    assert cb.output_template(options) == f"borrar {CLIP_TOKEN}.%(ext)s"
+
+
 @pytest.mark.parametrize(
-    ("template", "start", "end", "expected"),
+    ("template", "expected"),
     [
-        (
-            "",
-            "00:03:33",
-            "00:03:45",
-            "%(title)s [%(id)s] [clip 00.03.33-00.03.45].%(ext)s",
-        ),
-        ("%(title)s.%(ext)s", "1:00", "", "%(title)s [clip 00.01.00-end].%(ext)s"),
-        ("%(title)s", "", "10", "%(title)s [clip 00.00.00-00.00.10]"),
+        (f"borrar {CLIP_TOKEN}.%(ext)s", "borrar.%(ext)s"),
+        (f"{CLIP_TOKEN}%(title)s.%(ext)s", "%(title)s.%(ext)s"),
+        (CLIP_TOKEN, "%(title)s [%(id)s].%(ext)s"),
     ],
 )
-def test_clip_range_in_file_name(template: str, start: str, end: str, expected: str) -> None:
+def test_clip_token_is_dropped_without_a_clip(template: str, expected: str) -> None:
     options = DownloadOptions()
     options.output.template = template
-    options.clip.enabled = True
-    options.clip.start = start
-    options.clip.end = end
     assert cb.output_template(options) == expected
-    assert has_seq(args_of(options), "-o", expected)
+
+
+def test_clip_name_is_left_to_the_template() -> None:
+    options = DownloadOptions()
+    options.output.template = "borrar.%(ext)s"
+    options.clip.enabled = True
+    options.clip.start = "00:03:33"
+    options.clip.end = "00:03:45"
+    args = args_of(options)
+    assert has_seq(args, "-o", "borrar.%(ext)s")
+    assert "--force-overwrites" in args
 
 
 @pytest.mark.parametrize(("start", "end"), [("", ""), ("0", ""), ("00:00:00", ""), ("0.4", "")])
@@ -233,7 +244,6 @@ def test_whole_media_clip_adds_no_section(start: str, end: str) -> None:
     assert "--download-sections" not in args
     assert "--force-keyframes-at-cuts" not in args
     assert "--force-overwrites" not in args
-    assert cb.output_template(options) == "%(title)s [%(id)s].%(ext)s"
 
 
 def test_invalid_clip_is_ignored() -> None:

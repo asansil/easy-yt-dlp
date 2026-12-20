@@ -21,6 +21,7 @@ from PySide6.QtWidgets import (
 from easy_ytdlp.core import command_builder, template_preview
 from easy_ytdlp.core.options import (
     BROWSERS,
+    CLIP_TOKEN,
     DEFAULT_TEMPLATE,
     SPONSORBLOCK_CATEGORIES,
     SUBTITLE_FORMATS,
@@ -269,6 +270,7 @@ TEMPLATE_TOKENS = [
     ("playlist_title", "%(playlist_title)s"),
     ("resolution", "%(resolution)s"),
     ("ext", "%(ext)s"),
+    ("clip", CLIP_TOKEN),
 ]
 
 
@@ -290,6 +292,8 @@ class OutputSection(Section):
             chip.setToolTip(self.tr("Insert {token}").format(token=token))
             chip.clicked.connect(lambda _=False, token=token: self.template.insert(token))
             chips.addWidget(chip, position // 4, position % 4)
+            if token == CLIP_TOKEN:
+                self.clip_chip = chip
         chips.setColumnStretch(4, 1)
         self.organize = QComboBox()
         for value, text in (
@@ -324,8 +328,11 @@ class OutputSection(Section):
             else:
                 self._fields["title"] = info.title
                 self._fields["id"] = info.id
+                self._fields["duration"] = info.duration
 
     def update_preview(self, options: DownloadOptions) -> None:
+        # The clip range exists only when a clip is being made.
+        self.clip_chip.setEnabled(options.clip.enabled and options.mode != Mode.SUBTITLES)
         template = command_builder.output_template(options)
         folder = options.output.folder.rstrip("\\/")
         name = template_preview.preview(options, template, self._fields)

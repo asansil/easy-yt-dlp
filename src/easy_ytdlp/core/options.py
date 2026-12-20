@@ -53,6 +53,9 @@ SPONSORBLOCK_CATEGORIES = [
 ]
 
 DEFAULT_TEMPLATE = "%(title)s [%(id)s].%(ext)s"
+# Template text for the clip range, e.g. "[clip 00.03.33-00.03.45]". yt-dlp fills the
+# section fields only when it cuts a clip; for a clip "to the end" the end is the duration.
+CLIP_TOKEN = "[clip %(section_start>%H.%M.%S)s-%(section_end>%H.%M.%S)s]"
 
 
 @dataclass

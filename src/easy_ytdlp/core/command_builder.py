@@ -12,6 +12,7 @@ from pathlib import Path
 
 from easy_ytdlp.core import paths, progress
 from easy_ytdlp.core.options import (
+    CLIP_TOKEN,
     LOSSLESS_AUDIO_FORMATS,
     DownloadOptions,
     Mode,
@@ -53,8 +54,6 @@ class ManualCommandError(ValueError):
     """The manual argument string cannot be split into arguments."""
 
 
-_EXT_SUFFIX = re.compile(r"\.%\(ext\)s$")
-
 # ffmpeg output arguments for a precise cut: the video is re-encoded so the clip starts on
 # a frame of its own instead of the keyframe before it. No -r: the frame rate is kept.
 _PRECISE_CUT_H264 = "-c:v libx264 -crf 16 -preset medium -pix_fmt yuv420p -c:a aac -b:a 192k"
@@ -74,20 +73,13 @@ _PRECISE_CUT_AUDIO = "-vn -b:a 192k"
 def output_template(options: DownloadOptions) -> str:
     """Template passed to ``-o``, including the folder-organization prefix.
 
-    A clip gets its range in the name ("... [clip 00.01.30-00.02.45].mp4"), so it never
-    takes the name of the whole video or of a clip of another range.
+    Without a clip, the clip range token (and the space before it) is dropped: yt-dlp
+    would write "[clip NA-NA]".
     """
     template = options.output.template.strip() or "%(title)s [%(id)s].%(ext)s"
-    clip = clip_range(options)
-    if clip is not None:
-        start, end = clip
-        end_text = format_hms(end).replace(":", ".") if end is not None else "end"
-        suffix = f" [clip {format_hms(start).replace(':', '.')}-{end_text}]"
-        match = _EXT_SUFFIX.search(template)
-        if match:
-            template = template[: match.start()] + suffix + template[match.start() :]
-        else:
-            template += suffix
+    if clip_range(options) is None and CLIP_TOKEN in template:
+        template = template.replace(f" {CLIP_TOKEN}", "").replace(CLIP_TOKEN, "")
+        template = template.strip() or "%(title)s [%(id)s].%(ext)s"
     return _ORGANIZE_PREFIX[options.output.organize] + template
 
 
@@ -168,8 +160,8 @@ def _clip_args(options: DownloadOptions) -> list[str]:
             else _PRECISE_CUT_ENCODERS[options.format.container]
         )
         args += ["--force-keyframes-at-cuts", "--downloader-args", f"ffmpeg_o:{encoders}"]
-    # The clip name holds its range; downloading the same range again (say, now with a
-    # precise cut) must replace the old file instead of being skipped as already there.
+    # Downloading a clip again (say, now with a precise cut) must replace the file with
+    # its name instead of being skipped as already there.
     args.append("--force-overwrites")
     return args
 
