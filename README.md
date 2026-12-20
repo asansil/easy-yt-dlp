@@ -131,10 +131,7 @@ See [CHANGELOG.md](CHANGELOG.md) and the [Releases page](https://github.com/asan
 
 ## Support
 
-Easy yt-dlp is free and open source. If it saves you time, you can support its development:
-
-- [Buy Me a Coffee](https://buymeacoffee.com/asansil): a one-off tip by card or PayPal, no account needed.
-- [GitHub Sponsors](https://github.com/sponsors/asansil): one-off or monthly, with your GitHub account.
+You can support the project through [Buy Me a Coffee](https://buymeacoffee.com/asansil) or [GitHub Sponsors](https://github.com/sponsors/asansil).
 
 ## License
 
