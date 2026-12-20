@@ -13,6 +13,8 @@
   <a href="#requirements"><img alt="Platform: Windows 10 and 11" src="https://img.shields.io/badge/platform-Windows%2010%20%7C%2011-0078D6"></a>
   <a href="#building-from-source"><img alt="Python 3.12" src="https://img.shields.io/badge/python-3.12-3776AB?logo=python&logoColor=white"></a>
   <a href="https://github.com/yt-dlp/yt-dlp"><img alt="Powered by yt-dlp" src="https://img.shields.io/badge/powered%20by-yt--dlp-red"></a>
+  <a href="https://buymeacoffee.com/asansil"><img alt="Buy Me a Coffee" src="https://img.shields.io/badge/Buy%20Me%20a%20Coffee-support-FFDD00?logo=buymeacoffee&logoColor=black"></a>
+  <a href="https://github.com/sponsors/asansil"><img alt="GitHub Sponsors" src="https://img.shields.io/badge/GitHub%20Sponsors-sponsor-EA4AAA?logo=githubsponsors&logoColor=white"></a>
 </p>
 
 ![Easy yt-dlp download page: a YouTube video analyzed, with its thumbnail, title, uploader and length, Video mode selected, 1080p quality, MP4 format and the destination folder](docs/images/download.png)
@@ -55,7 +57,7 @@ It installs and updates yt-dlp, FFmpeg and deno for you, verifies every file it 
 To check that the installer is the one published, compare its SHA-256 with the `.sha256` file attached to the same release:
 
 ```powershell
-(Get-FileHash .\EasyYtDlp-Setup-2.1.0.exe -Algorithm SHA256).Hash
+(Get-FileHash .\EasyYtDlp-Setup-2.2.0.exe -Algorithm SHA256).Hash
 ```
 
 ## Usage
@@ -126,6 +128,10 @@ Bug reports and suggestions are welcome in [Issues](https://github.com/asansil/e
 ## Changelog
 
 See [CHANGELOG.md](CHANGELOG.md) and the [Releases page](https://github.com/asansil/easy-yt-dlp/releases).
+
+## Support
+
+You can support the project through [Buy Me a Coffee](https://buymeacoffee.com/asansil) or [GitHub Sponsors](https://github.com/sponsors/asansil).
 
 ## License
 

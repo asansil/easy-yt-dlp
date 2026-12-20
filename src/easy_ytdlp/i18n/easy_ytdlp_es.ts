@@ -115,6 +115,18 @@
         <translation>Hasta el final</translation>
     </message>
     <message>
+        <source>Precise cut (re-encodes, slower)</source>
+        <translation>Corte preciso (recodifica, más lento)</translation>
+    </message>
+    <message>
+        <source>The clip starts and ends exactly at these times. It is re-encoded at the cut; a video keeps its frame rate.</source>
+        <translation>El clip empieza y termina exactamente en estos tiempos. Se recodifica al cortar; un vídeo conserva su frecuencia de fotogramas.</translation>
+    </message>
+    <message>
+        <source>Without a precise cut the clip can start a few seconds before the start time, and some players show the picture out of sync with the sound.</source>
+        <translation>Sin corte preciso, el clip puede empezar unos segundos antes del inicio y algunos reproductores muestran la imagen desfasada respecto al sonido.</translation>
+    </message>
+    <message>
         <source>The end must be after the start.</source>
         <translation>El final debe ser posterior al inicio.</translation>
     </message>
@@ -133,10 +145,6 @@
     <message>
         <source>to</source>
         <translation>hasta</translation>
-    </message>
-    <message>
-        <source>Precise cuts (slower, re-encodes)</source>
-        <translation>Cortes precisos (más lento, recodifica)</translation>
     </message>
 </context>
 <context>
@@ -709,6 +717,58 @@
         <translation>Restablecer</translation>
     </message>
     <message>
+        <source>Video</source>
+        <translation>Vídeo</translation>
+    </message>
+    <message>
+        <source>Title</source>
+        <translation>Título</translation>
+    </message>
+    <message>
+        <source>ID</source>
+        <translation>ID</translation>
+    </message>
+    <message>
+        <source>Resolution</source>
+        <translation>Resolución</translation>
+    </message>
+    <message>
+        <source>Extension</source>
+        <translation>Extensión</translation>
+    </message>
+    <message>
+        <source>Channel</source>
+        <translation>Canal</translation>
+    </message>
+    <message>
+        <source>Uploader</source>
+        <translation>Autor</translation>
+    </message>
+    <message>
+        <source>Upload date</source>
+        <translation>Fecha de subida</translation>
+    </message>
+    <message>
+        <source>Playlist</source>
+        <translation>Lista</translation>
+    </message>
+    <message>
+        <source>Playlist name</source>
+        <translation>Nombre de la lista</translation>
+    </message>
+    <message>
+        <source>Position in playlist</source>
+        <translation>Posición en la lista</translation>
+    </message>
+    <message>
+        <source>Clip</source>
+        <translation>Clip</translation>
+    </message>
+    <message>
+        <source>Clip range</source>
+        <translation>Tramo del clip</translation>
+    </message>
+    <message>
         <source>Insert {token}</source>
         <translation>Insertar {token}</translation>
     </message>
@@ -731,6 +791,10 @@
     <message>
         <source>File name</source>
         <translation>Nombre de archivo</translation>
+    </message>
+    <message>
+        <source>Insert</source>
+        <translation>Insertar</translation>
     </message>
     <message>
         <source>Subfolders</source>
