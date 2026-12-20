@@ -157,6 +157,22 @@ QPushButton[variant="ghost"]:focus, QToolButton[variant="ghost"]:focus {
     border: 2px solid $primary;
 }
 
+/* Chips: small rounded buttons that insert a template field */
+QPushButton[variant="chip"] {
+    background: $surface_muted;
+    border: 1px solid $border;
+    border-radius: 13px;
+    padding: 3px 12px 3px 8px;
+    min-height: 18px;
+}
+QPushButton[variant="chip"]:hover { border-color: $primary; color: $primary; }
+QPushButton[variant="chip"]:focus { border: 2px solid $primary; }
+QPushButton[variant="chip"]:disabled {
+    background: transparent;
+    border: 1px dashed $muted_foreground;
+    color: $muted_foreground;
+}
+
 /* Segmented control */
 #Segmented {
     background: $surface_muted;

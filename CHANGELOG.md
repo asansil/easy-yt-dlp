@@ -6,6 +6,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Changed
+
+- Clips are cut precisely by default: the clip starts and ends exactly at the chosen times. The cut re-encodes the video (H.264 and AAC for MP4 and MKV, VP9 and Opus for WebM) and keeps its frame rate. Audio clips are re-encoded at the cut too. Presets and options saved before this version also get the precise cut.
+- Without the precise cut, the Clip section warns that the clip can start a few seconds early and play out of sync in some players.
+- A new "Clip range" button in File name and folders inserts the clip range at the cursor, for example `Title [clip 00.03.33-00.03.45].mp4`. It is available only when a clip is enabled, and the range is left out of the name of a download without a clip. Downloading a clip again replaces the file with its name.
+- The file name buttons are now rounded chips with readable names (Title, Upload date, Position in playlist...), grouped into Video, Channel, Playlist and Clip. They wrap onto new lines in a narrow window instead of being cut off.
+
+### Fixed
+
+- A precise clip no longer keeps an earlier download with the same name: yt-dlp skipped it as "already downloaded", so the old clip without the precise cut, or even the whole video, was left in its place. The reverse case is fixed too: a whole video no longer takes the name of an earlier clip.
+
 ## [2.1.0] - 2026-11-21
 
 Easier clip times, and a copied command that pastes into PowerShell and cmd.

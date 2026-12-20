@@ -53,6 +53,9 @@ SPONSORBLOCK_CATEGORIES = [
 ]
 
 DEFAULT_TEMPLATE = "%(title)s [%(id)s].%(ext)s"
+# Template text for the clip range, e.g. "[clip 00.03.33-00.03.45]". yt-dlp fills the
+# section fields only when it cuts a clip; for a clip "to the end" the end is the duration.
+CLIP_TOKEN = "[clip %(section_start>%H.%M.%S)s-%(section_end>%H.%M.%S)s]"
 
 
 @dataclass
@@ -84,7 +87,11 @@ class ClipOptions:
     # "hh:mm:ss", "mm:ss" or seconds; empty means the start or the end of the media.
     start: str = ""
     end: str = ""
-    force_keyframes: bool = False
+    # Re-encode at the cut so the clip starts and ends exactly at the given times. Without
+    # it the cut falls on the keyframe (or audio seek point) before the start. Named
+    # "force_keyframes" up to 2.1.0: the old key is ignored, so stored options and presets
+    # get the new default.
+    precise_cut: bool = True
 
 
 @dataclass

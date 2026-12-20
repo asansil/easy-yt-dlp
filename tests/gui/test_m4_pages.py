@@ -1,7 +1,7 @@
 from PySide6.QtCore import Qt
 
 from easy_ytdlp.core import command_builder, probe
-from easy_ytdlp.core.options import DownloadOptions, Mode
+from easy_ytdlp.core.options import CLIP_TOKEN, DownloadOptions, Mode
 from easy_ytdlp.core.queue import Job, JobState
 from easy_ytdlp.gui.controllers.probe_controller import ProbeController
 from easy_ytdlp.gui.pages.download_page import DownloadPage
@@ -80,7 +80,8 @@ def test_clip_output_and_advanced(qtbot, ctx, fake_ytdlp, fixture_json) -> None:
     page.clip.to_end.setChecked(False)
     assert page.clip.end.value() == 19  # filled in with the duration
     page.clip.end.setValue(10)
-    page.clip.keyframes.setChecked(True)
+    assert page.clip.precise.isChecked()  # on by default
+    assert not page.clip.imprecise_warning.isVisibleTo(page.clip)
     page.output.organize.setCurrentIndex(page.output.organize.findData("uploader"))
     page.output.template.setText("%(title)s.%(ext)s")
     adv = page.advanced
@@ -102,6 +103,27 @@ def test_clip_output_and_advanced(qtbot, ctx, fake_ytdlp, fixture_json) -> None:
     ):
         assert part in text, part
     assert page.output.preview.text().endswith("jawed\\Me at the zoo.mp4")
+
+    page.clip.precise.setChecked(False)
+    assert page.clip.imprecise_warning.isVisibleTo(page.clip)
+    assert "--force-keyframes-at-cuts" not in page.command_view.toPlainText()
+    page.clip.precise.setChecked(True)
+
+    # The clip button inserts the range at the cursor and the preview fills it in.
+    page.output.template.setCursorPosition(len("%(title)s"))
+    assert page.output.clip_chip.isEnabled()
+    page.output.template.insert(" ")
+    page.output.clip_chip.click()
+    assert page.output.template.text() == f"%(title)s {CLIP_TOKEN}.%(ext)s"
+    assert page.output.preview.text().endswith("jawed\\Me at the zoo [clip 00.00.05-00.00.10].mp4")
+    page.clip.to_end.setChecked(True)
+    assert page.output.preview.text().endswith("Me at the zoo [clip 00.00.05-00.00.19].mp4")
+    page.clip.to_end.setChecked(False)
+    page.clip.end.setValue(10)
+    page.clip.enabled.setChecked(False)
+    assert not page.output.clip_chip.isEnabled()  # only with a clip
+    assert page.output.preview.text().endswith("jawed\\Me at the zoo.mp4")
+    page.clip.enabled.setChecked(True)
 
     page.clip.end.setValue(1)
     assert "end must be after the start" in page.clip.length.text()

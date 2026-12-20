@@ -7,10 +7,11 @@ truncation. Anything else is shown as-is; yt-dlp has the final word.
 
 import contextlib
 import re
-from datetime import datetime
+from datetime import UTC, datetime
 from pathlib import PureWindowsPath
 from typing import Any
 
+from easy_ytdlp.core.command_builder import clip_range
 from easy_ytdlp.core.options import DownloadOptions, Mode
 
 _FIELD_RE = re.compile(r"%\((?P<body>[^)]*)\)(?P<format>[-#0 +]*\d*(?:\.\d+)?[a-zA-Z])")
@@ -56,8 +57,14 @@ def _value(body: str, fields: dict[str, Any]) -> str:
     if value is None:
         return default if default is not None else "NA"
     if date_format is not None:
-        with contextlib.suppress(ValueError):
-            value = datetime.strptime(str(value), "%Y%m%d").strftime(date_format)
+        with contextlib.suppress(ValueError, OverflowError, OSError):
+            # yt-dlp formats numbers as Unix timestamps (clip times are seconds since 0).
+            moment = (
+                datetime.fromtimestamp(value, UTC)
+                if isinstance(value, int | float)
+                else datetime.strptime(str(value), "%Y%m%d")
+            )
+            value = moment.strftime(date_format)
     if replacement is not None:
         return replacement.replace("{}", str(value))
     return str(value)
@@ -87,6 +94,12 @@ def preview(
 ) -> str:
     """The path a download would get, relative to the destination folder."""
     values = {**SAMPLE_FIELDS, **(fields or {}), "ext": output_ext(options)}
+    clip = clip_range(options)
+    if clip is not None:
+        start, end = clip
+        # A clip "to the end" ends at the duration, when the analyzed video gives it.
+        values["section_start"] = start
+        values["section_end"] = end if end is not None else values.get("duration")
     rendered = render(output_template, values).replace("/", "\\")
     parts = [p for p in PureWindowsPath(rendered).parts if p not in ("", ".")]
     return "\\".join(parts)
