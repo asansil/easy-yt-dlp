@@ -6,7 +6,7 @@ fills the controls, ``read(options)`` stores the controls, ``changed`` fires on 
 
 import math
 
-from PySide6.QtCore import Signal
+from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import (
     QCheckBox,
     QComboBox,
@@ -14,6 +14,7 @@ from PySide6.QtWidgets import (
     QGridLayout,
     QHBoxLayout,
     QLineEdit,
+    QPushButton,
     QVBoxLayout,
     QWidget,
 )
@@ -36,6 +37,7 @@ from easy_ytdlp.core.options import (
 )
 from easy_ytdlp.core.probe import MediaInfo
 from easy_ytdlp.gui.widgets.common import button, label, set_state
+from easy_ytdlp.gui.widgets.flow_layout import FlowLayout
 from easy_ytdlp.gui.widgets.time_input import TimeInput
 
 
@@ -261,19 +263,6 @@ class ClipSection(Section):
         clip.precise_cut = self.precise.isChecked()
 
 
-TEMPLATE_TOKENS = [
-    ("title", "%(title)s"),
-    ("id", "%(id)s"),
-    ("uploader", "%(uploader)s"),
-    ("upload_date", "%(upload_date>%Y-%m-%d)s"),
-    ("playlist_index", "%(playlist_index)03d"),
-    ("playlist_title", "%(playlist_title)s"),
-    ("resolution", "%(resolution)s"),
-    ("ext", "%(ext)s"),
-    ("clip", CLIP_TOKEN),
-]
-
-
 class OutputSection(Section):
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
@@ -285,16 +274,55 @@ class OutputSection(Section):
         self.reset = button(self.tr("Reset"), "rotate-ccw", variant="ghost")
         template_row.addWidget(self.template, 1)
         template_row.addWidget(self.reset)
-        chips = QGridLayout()
-        chips.setSpacing(4)
-        for position, (name, token) in enumerate(TEMPLATE_TOKENS):
-            chip = button(name, variant="ghost")
-            chip.setToolTip(self.tr("Insert {token}").format(token=token))
-            chip.clicked.connect(lambda _=False, token=token: self.template.insert(token))
-            chips.addWidget(chip, position // 4, position % 4)
-            if token == CLIP_TOKEN:
-                self.clip_chip = chip
-        chips.setColumnStretch(4, 1)
+        # Template fields grouped by what they describe; each chip inserts its field at
+        # the cursor. Rows wrap when the window is narrow.
+        groups = [
+            (
+                self.tr("Video"),
+                [
+                    (self.tr("Title"), "%(title)s"),
+                    (self.tr("ID"), "%(id)s"),
+                    (self.tr("Resolution"), "%(resolution)s"),
+                    (self.tr("Extension"), "%(ext)s"),
+                ],
+            ),
+            (
+                self.tr("Channel"),
+                [
+                    (self.tr("Uploader"), "%(uploader)s"),
+                    (self.tr("Upload date"), "%(upload_date>%Y-%m-%d)s"),
+                ],
+            ),
+            (
+                self.tr("Playlist"),
+                [
+                    (self.tr("Playlist name"), "%(playlist_title)s"),
+                    (self.tr("Position in playlist"), "%(playlist_index)03d"),
+                ],
+            ),
+            (self.tr("Clip"), [(self.tr("Clip range"), CLIP_TOKEN)]),
+        ]
+        self.chips: dict[str, QPushButton] = {}
+        chips_widget = QWidget()
+        chips = QGridLayout(chips_widget)
+        chips.setContentsMargins(0, 2, 0, 4)
+        chips.setHorizontalSpacing(12)
+        chips.setVerticalSpacing(6)
+        chips.setColumnStretch(1, 1)
+        for row, (group, fields) in enumerate(groups):
+            caption = label(group, "Caption")
+            caption.setMinimumHeight(26)  # centred on the first row of chips
+            chips.addWidget(caption, row, 0, Qt.AlignmentFlag.AlignTop)
+            flow_widget = QWidget()
+            flow = FlowLayout(flow_widget)
+            for name, token in fields:
+                chip = button(name, "plus", variant="chip", icon_role="primary")
+                chip.setToolTip(self.tr("Insert {token}").format(token=token))
+                chip.clicked.connect(lambda _=False, token=token: self.template.insert(token))
+                flow.addWidget(chip)
+                self.chips[token] = chip
+            chips.addWidget(flow_widget, row, 1)
+        self.clip_chip = self.chips[CLIP_TOKEN]
         self.organize = QComboBox()
         for value, text in (
             (Organize.NONE, self.tr("No subfolders")),
@@ -306,7 +334,7 @@ class OutputSection(Section):
         self.preview = label("", "Muted", wrap=True)
         self.warning = label("", "WarningText", wrap=True)
         form.addRow(self.tr("File name"), template_row)
-        form.addRow("", chips)
+        form.addRow(self.tr("Insert"), chips_widget)
         form.addRow(self.tr("Subfolders"), self.organize)
         form.addRow(self.tr("Preview"), self.preview)
         form.addRow("", self.warning)
