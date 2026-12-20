@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [2.2.0] - 2026-12-20
+
+Precise clips with their own file names, clearer file name buttons and new icons.
+
 ### Changed
 
 - Clips are cut precisely by default: the clip starts and ends exactly at the chosen times. The cut re-encodes the video (H.264 and AAC for MP4 and MKV, VP9 and Opus for WebM) and keeps its frame rate. Audio clips are re-encoded at the cut too. Presets and options saved before this version also get the precise cut.
@@ -60,6 +64,7 @@ Easy yt-dlp 2: a desktop app that replaces the 1.x console menu.
 
 - The 1.x scripts. Version 1.0.1 remains available from its release page.
 
-[Unreleased]: https://github.com/asansil/easy-yt-dlp/compare/v2.1.0...HEAD
+[Unreleased]: https://github.com/asansil/easy-yt-dlp/compare/v2.2.0...HEAD
+[2.2.0]: https://github.com/asansil/easy-yt-dlp/compare/v2.1.0...v2.2.0
 [2.1.0]: https://github.com/asansil/easy-yt-dlp/compare/v2.0.0...v2.1.0
 [2.0.0]: https://github.com/asansil/easy-yt-dlp/compare/v1.0.1...v2.0.0
