@@ -2,8 +2,9 @@
 
 uv run python scripts/make_icons.py
 
-Frames of 32 px and below drop the elements marked class="detail" (the ">_dlp" text),
-which turn into noise at that size.
+Frames of 32 px and below are drawn for small sizes: elements with a data-small-transform
+attribute get it as their transform (the glyph is drawn larger and bolder), and elements
+marked class="detail" are dropped, since fine detail turns into noise at that size.
 """
 
 import struct
@@ -32,6 +33,8 @@ def svg_bytes(path: Path, *, simple: bool) -> bytes:
     tree = ET.parse(path)
     if simple:
         for parent in tree.iter():
+            if transform := parent.get("data-small-transform"):
+                parent.set("transform", transform)
             for child in list(parent):
                 if child.get("class") == "detail":
                     parent.remove(child)
