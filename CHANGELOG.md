@@ -12,6 +12,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Without the precise cut, the Clip section warns that the clip can start a few seconds early and play out of sync in some players.
 - A new "Clip range" button in File name and folders inserts the clip range at the cursor, for example `Title [clip 00.03.33-00.03.45].mp4`. It is available only when a clip is enabled, and the range is left out of the name of a download without a clip. Downloading a clip again replaces the file with its name.
 - The file name buttons are now rounded chips with readable names (Title, Upload date, Position in playlist...), grouped into Video, Channel, Playlist and Clip. They wrap onto new lines in a narrow window instead of being cut off.
+- New app and installer icons: a download sign shaped like a turned terminal prompt, on a dark rounded tile; the installer adds a CD. The icon is drawn larger in the taskbar and title bar, where it is small, so it stays easy to read.
 
 ### Fixed
 
